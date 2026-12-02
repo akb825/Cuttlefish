@@ -1,4 +1,4 @@
-# Copyright 2017-2024 Aaron Barany
+# Copyright 2017-2026 Aaron Barany
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,9 +14,9 @@
 
 include(GNUInstallDirs)
 
-# Code should compile with C++11, but set to 14 for dependencies. Compiling on older targets will
+# Code should compile with C++11, but set to 17 for dependencies. Compiling on older targets will
 # fall back to the latest version.
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if (APPLE AND CMAKE_OSX_ARCHITECTURES)
