@@ -123,22 +123,20 @@ jobs:
         - lib_type: Static
           cmake_args: >-
             -GXcode -DCUTTLEFISH_SHARED=OFF -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14
           ispc: 0
         - lib_type: Shared
           cmake_args: >-
             -GXcode -DCUTTLEFISH_SHARED=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14
           ispc: 0
         - lib_type: Static
           cmake_args: >-
             -GXcode -DCUTTLEFISH_SHARED=OFF -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14 -DCUTTLEFISH_ISPC_PATH=/tmp/ispc/bin/ispc
+            -DCUTTLEFISH_ISPC_PATH=/tmp/ispc/bin/ispc
           ispc: 1
         - lib_type: Shared
           cmake_args: >-
             -GXcode -DCUTTLEFISH_SHARED=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14 -DCUTTLEFISH_ISPC_PATH=/tmp/ispc/bin/ispc
+            -DCUTTLEFISH_ISPC_PATH=/tmp/ispc/bin/ispc
           ispc: 1
           artifact: 1
     steps:
