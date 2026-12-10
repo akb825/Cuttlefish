@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2025 Aaron Barany
+ * Copyright 2017-2026 Aaron Barany
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -162,6 +162,74 @@ TEST_P(ImageTest, Initialize)
 	EXPECT_EQ(imageInfo.format, image.format());
 	EXPECT_EQ(10U, image.width());
 	EXPECT_EQ(15U, image.height());
+
+	// Verify the channel masks and shifts are consistent. For image formats that use them, there
+	// are either 3 or 4 depending on if there's alpha.
+	unsigned int expectedMaskCount;
+	switch (imageInfo.format)
+	{
+		case Image::Format::RGB5:
+		case Image::Format::RGB565:
+		case Image::Format::RGB8:
+			expectedMaskCount = 3;
+			break;
+		case Image::Format::RGBA8:
+			expectedMaskCount = 4;
+			break;
+		default:
+			expectedMaskCount = 0;
+			break;
+	}
+
+	if (expectedMaskCount > 0)
+	{
+		// All color masks should be set.
+		EXPECT_NE(0U, image.redMask());
+		EXPECT_NE(0U, image.greenMask());
+		EXPECT_NE(0U, image.blueMask());
+
+		// Color mask and shift values should be unique.
+		EXPECT_NE(image.redMask(), image.greenMask());
+		EXPECT_NE(image.redMask(), image.blueMask());
+		EXPECT_NE(image.greenMask(), image.blueMask());
+
+		EXPECT_NE(image.redShift(), image.greenShift());
+		EXPECT_NE(image.redShift(), image.blueShift());
+		EXPECT_NE(image.greenShift(), image.blueShift());
+
+		if (expectedMaskCount == 4)
+		{
+			EXPECT_NE(0U, image.alphaMask());
+
+			// When alpha mask is set, it should also be unique from the color channels.
+			EXPECT_NE(image.redMask(), image.alphaMask());
+			EXPECT_NE(image.greenMask(), image.alphaMask());
+			EXPECT_NE(image.blueMask(), image.alphaMask());
+
+			EXPECT_NE(image.redShift(), image.alphaShift());
+			EXPECT_NE(image.greenShift(), image.alphaShift());
+			EXPECT_NE(image.blueShift(), image.alphaShift());
+		}
+		else
+		{
+			EXPECT_EQ(0U, image.alphaMask());
+			EXPECT_EQ(0U, image.alphaShift());
+		}
+
+	}
+	else
+	{
+		// No masks or shifts should be set.
+		EXPECT_EQ(0U, image.redMask());
+		EXPECT_EQ(0U, image.greenMask());
+		EXPECT_EQ(0U, image.blueMask());
+		EXPECT_EQ(0U, image.alphaMask());
+
+		EXPECT_EQ(0U, image.redShift());
+		EXPECT_EQ(0U, image.greenShift());
+		EXPECT_EQ(0U, image.blueShift());
+		EXPECT_EQ(0U, image.alphaShift());
+	}
 
 	image.reset();
 	EXPECT_FALSE(image.isValid());
