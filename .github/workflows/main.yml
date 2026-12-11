@@ -271,7 +271,7 @@ jobs:
         git submodule update --init
         if [ ${{ matrix.ispc }} -eq 1 ]; then
             curl -L https://github.com/ispc/ispc/releases/download/v${{ env.ispc_version }}/ispc-v${{ env.ispc_version }}-windows.zip -o ispc.zip
-            unzip ispc.zip
+            7z x ispc.zip
             mv ispc-v${{ env.ispc_version }}-windows /d/ispc
         fi
       shell: bash
