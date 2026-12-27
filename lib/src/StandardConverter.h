@@ -41,6 +41,32 @@
 namespace cuttlefish
 {
 
+inline unsigned int roundUNorm(float value, float scale)
+{
+	// Matches std::round(clamp(value, 0.0f, 1.0f)*scale) for finite scale <= 2^23 - 1
+	// without the round-up error of (0.49999997f + 0.5f) in round-to-nearest-even.
+	const float scaled = clamp(value, 0.0f, 1.0f)*scale;
+	const unsigned int trunc = static_cast<unsigned int>(scaled);
+	return trunc + (scaled - static_cast<float>(trunc) >= 0.5f ? 1u : 0u);
+}
+
+inline int roundSNorm(float value, float scale)
+{
+	// Matches std::round(clamp(value, -1.0f, 1.0f)*scale) for finite scale <= 2^23 - 1.
+	const float scaled = clamp(value, -1.0f, 1.0f)*scale;
+	const int trunc = static_cast<int>(scaled);
+	const float frac = scaled - static_cast<float>(trunc);
+	return trunc + static_cast<int>(frac >= 0.5f) - static_cast<int>(frac <= -0.5f);
+}
+
+inline unsigned int roundClampedUInt(float value, float maxVal)
+{
+	// Matches std::round(clamp(value, 0.0f, maxVal)) for finite maxVal <= 2^23 - 1.
+	const float clamped = clamp(value, 0.0f, maxVal);
+	const unsigned int trunc = static_cast<unsigned int>(clamped);
+	return trunc + (clamped - static_cast<float>(trunc) >= 0.5f ? 1u : 0u);
+}
+
 template <typename T, unsigned int C>
 class StandardConverter : public Converter
 {
@@ -63,6 +89,30 @@ public:
 	{
 		return 1;
 	}
+
+protected:
+	template <typename PixelType, typename Func>
+	void forEachBatchRow(unsigned int x, Func&& func)
+	{
+		const unsigned int width = image().width();
+		const unsigned int height = image().height();
+		const unsigned int start = x*batchSize;
+		unsigned int row = start/width;
+		unsigned int col = start%width;
+		unsigned int remaining = batchSize;
+		T* curData = reinterpret_cast<T*>(data().data()) + start*C;
+		while (remaining > 0 && row < height)
+		{
+			const unsigned int count = std::min(remaining, width - col);
+			const PixelType* scanline =
+				reinterpret_cast<const PixelType*>(image().scanline(row)) + col;
+			func(curData, scanline, count);
+			curData += count*C;
+			remaining -= count;
+			col = 0;
+			++row;
+		}
+	}
 };
 
 template <typename T, unsigned int C>
@@ -82,27 +132,25 @@ public:
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
 		const T maxVal = std::numeric_limits<T>::max();
-		T* curData = reinterpret_cast<T*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
-		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		this->template forEachBatchRow<ColorRGBAf>(x,
+			[maxVal](T* curData, const ColorRGBAf* scanline, unsigned int count)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			const float* src = reinterpret_cast<const float*>(scanline);
+			const float maxValF = static_cast<float>(maxVal);
+			for (unsigned int i = 0; i < count; ++i)
 			{
-				if (curRow >= image().height())
-					break;
-				row = curRow;
-				scanline = reinterpret_cast<const float*>(image().scanline(row));
+				for (unsigned int c = 0; c < C; ++c)
+				{
+					if (sizeof(T) <= 2)
+						curData[i*C + c] = static_cast<T>(roundUNorm(src[i*4 + c], maxValF));
+					else
+					{
+						curData[i*C + c] = static_cast<T>(
+							std::round(clamp(src[i*4 + c], 0.0f, 1.0f)*maxValF));
+					}
+				}
 			}
-
-			unsigned int col = (x*batchSize + i) % image().width();
-			for (unsigned int c = 0; c < C; ++c)
-			{
-				curData[i*C + c] = static_cast<T>(
-					std::round(clamp(scanline[col*4 + c], 0.0f, 1.0f)*maxVal));
-			}
-		}
+		});
 	}
 };
 
@@ -123,27 +171,25 @@ public:
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
 		const T maxVal = std::numeric_limits<T>::max();
-		T* curData = reinterpret_cast<T*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
-		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		this->template forEachBatchRow<ColorRGBAf>(x,
+			[maxVal](T* curData, const ColorRGBAf* scanline, unsigned int count)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			const float* src = reinterpret_cast<const float*>(scanline);
+			const float maxValF = static_cast<float>(maxVal);
+			for (unsigned int i = 0; i < count; ++i)
 			{
-				if (curRow >= image().height())
-					break;
-				row = curRow;
-				scanline = reinterpret_cast<const float*>(image().scanline(row));
+				for (unsigned int c = 0; c < C; ++c)
+				{
+					if (sizeof(T) <= 2)
+						curData[i*C + c] = static_cast<T>(roundSNorm(src[i*4 + c], maxValF));
+					else
+					{
+						curData[i*C + c] = static_cast<T>(
+							std::round(clamp(src[i*4 + c], -1.0f, 1.0f)*maxValF));
+					}
+				}
 			}
-
-			unsigned int col = (x*batchSize + i) % image().width();
-			for (unsigned int c = 0; c < C; ++c)
-			{
-				curData[i*C + c] = static_cast<T>(
-					std::round(clamp(scanline[col*4 + c], -1.0f, 1.0f)*maxVal));
-			}
-		}
+		});
 	}
 };
 
@@ -166,27 +212,19 @@ public:
 		const float minVal = static_cast<float>(std::numeric_limits<T>::min());
 		const float maxVal = static_cast<float>(std::numeric_limits<T>::max());
 
-		T* curData = reinterpret_cast<T*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
-		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		this->template forEachBatchRow<ColorRGBAf>(x,
+			[minVal, maxVal](T* curData, const ColorRGBAf* scanline, unsigned int count)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			const float* src = reinterpret_cast<const float*>(scanline);
+			for (unsigned int i = 0; i < count; ++i)
 			{
-				if (curRow >= image().height())
-					break;
-				row = curRow;
-				scanline = reinterpret_cast<const float*>(image().scanline(row));
+				for (unsigned int c = 0; c < C; ++c)
+				{
+					curData[i*C + c] = static_cast<T>(
+						std::round(clamp(src[i*4 + c], minVal, maxVal)));
+				}
 			}
-
-			unsigned int col = (x*batchSize + i) % image().width();
-			for (unsigned int c = 0; c < C; ++c)
-			{
-				curData[i*C + c] = static_cast<T>(
-					std::round(clamp(scanline[col*4 + c], minVal, maxVal)));
-			}
-		}
+		});
 	}
 };
 
@@ -206,24 +244,16 @@ public:
 
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
-		float* curData = reinterpret_cast<float*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
-		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		this->template forEachBatchRow<ColorRGBAf>(x,
+			[](float* curData, const ColorRGBAf* scanline, unsigned int count)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			const float* src = reinterpret_cast<const float*>(scanline);
+			for (unsigned int i = 0; i < count; ++i)
 			{
-				if (curRow >= image().height())
-					break;
-				row = curRow;
-				scanline = reinterpret_cast<const float*>(image().scanline(row));
+				for (unsigned int c = 0; c < C; ++c)
+					curData[i*C + c] = src[i*4 + c];
 			}
-
-			unsigned int col = (x*batchSize + i) % image().width();
-			for (unsigned int c = 0; c < C; ++c)
-				curData[i*C + c] = scanline[col*4 + c];
-		}
+		});
 	}
 };
 
@@ -243,72 +273,67 @@ public:
 
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
-		std::uint16_t* curData = reinterpret_cast<std::uint16_t*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
-		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-
 		if (hasHardwareHalfFloat)
-			processHardware(x, curData, row, scanline);
+			processHardware(x);
 		else
 		{
-			for (unsigned int i = 0; i < batchSize; ++i)
+			this->template forEachBatchRow<ColorRGBAf>(x,
+				[](std::uint16_t* curData, const ColorRGBAf* scanline, unsigned int count)
 			{
-				unsigned int curRow = (x*batchSize + i)/image().width();
-				if (curRow != row)
+				const float* src = reinterpret_cast<const float*>(scanline);
+				for (unsigned int i = 0; i < count; ++i)
 				{
-					if (curRow >= image().height())
-						break;
-					row = curRow;
-					scanline = reinterpret_cast<const float*>(image().scanline(row));
+					for (unsigned int c = 0; c < C; ++c)
+						curData[i*C + c] = glm::packHalf(glm::vec1(src[i*4 + c])).x;
 				}
-
-				unsigned int col = (x*batchSize + i) % image().width();
-				for (unsigned int c = 0; c < C; ++c)
-					curData[i*C + c] = glm::packHalf(glm::vec1(scanline[col*4 + c])).x;
-			}
+			});
 		}
 	}
 
 private:
-	void processHardware(unsigned int x, std::uint16_t* curData, unsigned int row,
-		const float* scanline);
+	void processHardware(unsigned int x);
 };
 
 CUTTLEFISH_START_HALF_FLOAT()
 
 template <unsigned int C>
-void HalfConverter<C>::processHardware(unsigned int x, std::uint16_t* curData, unsigned int row,
-	const float* scanline)
+void HalfConverter<C>::processHardware(unsigned int x)
 {
-	for (unsigned int i = 0; i < batchSize; ++i)
+	const unsigned int width = image().width();
+	const unsigned int height = image().height();
+	const unsigned int start = x*batchSize;
+	unsigned int row = start/width;
+	unsigned int col = start%width;
+	unsigned int remaining = batchSize;
+	std::uint16_t* curData = reinterpret_cast<std::uint16_t*>(data().data()) + start*C;
+	while (remaining > 0 && row < height)
 	{
-		unsigned int curRow = (x*batchSize + i)/image().width();
-		if (curRow != row)
+		const unsigned int count = std::min(remaining, width - col);
+		const float* scanline = reinterpret_cast<const float*>(image().scanline(row)) + col*4;
+		for (unsigned int i = 0; i < count; ++i)
 		{
-			if (curRow >= image().height())
-				break;
-			row = curRow;
-			scanline = reinterpret_cast<const float*>(image().scanline(row));
+			switch (C)
+			{
+				case 1:
+					packHardwareHalfFloat1(curData + i*C, scanline + i*4);
+					break;
+				case 2:
+					packHardwareHalfFloat2(curData + i*C, scanline + i*4);
+					break;
+				case 3:
+					packHardwareHalfFloat3(curData + i*C, scanline + i*4);
+					break;
+				case 4:
+					packHardwareHalfFloat4(curData + i*C, scanline + i*4);
+					break;
+				default:
+					assert(false);
+			}
 		}
-
-		unsigned int col = (x*batchSize + i) % image().width();
-		switch (C)
-		{
-			case 1:
-				packHardwareHalfFloat1(curData + i*C, scanline + col*4);
-				break;
-			case 2:
-				packHardwareHalfFloat2(curData + i*C, scanline + col*4);
-				break;
-			case 3:
-				packHardwareHalfFloat3(curData + i*C, scanline + col*4);
-				break;
-			case 4:
-				packHardwareHalfFloat4(curData + i*C, scanline + col*4);
-				break;
-			default:
-				assert(false);
-		}
+		curData += count*C;
+		remaining -= count;
+		col = 0;
+		++row;
 	}
 }
 
