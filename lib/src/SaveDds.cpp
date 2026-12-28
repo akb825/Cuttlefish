@@ -550,11 +550,21 @@ static DdsDxt10Format getDdsFormat(Texture::Format format, Texture::Type type,
 	return DdsDxt10Format_UNKNOWN;
 }
 
-static std::uint32_t computePitch(const Texture& texture)
+static bool isCompressed(const Texture& texture)
+{
+	return Texture::blockWidth(texture.format()) > 1;
+}
+
+// Size of a row, or for compressed formats the first level.
+static std::uint32_t computePitchOrLinearSize(const Texture& texture)
 {
 	unsigned int blockWidth = Texture::blockWidth(texture.format());
+	unsigned int blockHeight = Texture::blockHeight(texture.format());
 	unsigned int blockSize = Texture::blockSize(texture.format());
-	return (texture.width() + blockWidth - 1)/blockWidth*blockSize;
+	std::uint32_t pitch = (texture.width() + blockWidth - 1)/blockWidth*blockSize;
+	if (!isCompressed(texture))
+		return pitch;
+	return (texture.height() + blockHeight - 1)/blockHeight*pitch;
 }
 
 bool isValidForDds(Texture::Format format, Texture::Type type)
@@ -575,12 +585,13 @@ Texture::SaveResult saveDds(const Texture& texture, std::ostream& stream)
 	DdsHeader header;
 	std::memset(&header, 0, sizeof(header));
 	header.size = sizeof(DdsHeader);
-	header.flags = DdsFlags_Requred | DdsFlags_MipmapCount | DdsFlags_Pitch;
+	header.flags = DdsFlags_Requred | DdsFlags_MipmapCount |
+		(isCompressed(texture) ? DdsFlags_LinearSize : DdsFlags_Pitch);
 	if (texture.dimension() == Texture::Dimension::Dim3D)
 		header.flags |= DdsFlags_Depth;
 	header.height = texture.height();
 	header.width = texture.width();
-	header.pitchOrLinearSize = computePitch(texture);
+	header.pitchOrLinearSize = computePitchOrLinearSize(texture);
 	header.depth = texture.dimension() == Texture::Dimension::Dim3D ? texture.depth() : 0;
 	header.mipMapCount = texture.mipLevelCount();
 
