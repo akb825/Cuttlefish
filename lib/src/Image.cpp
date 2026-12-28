@@ -206,6 +206,21 @@ bool isRGB16BPPFormat(Image::Format format)
 	}
 }
 
+bool hasAtMost8BitChannels(Image::Format format)
+{
+	switch (format)
+	{
+		case Image::Format::Gray8:
+		case Image::Format::RGB5:
+		case Image::Format::RGB565:
+		case Image::Format::RGB8:
+		case Image::Format::RGBA8:
+			return true;
+		default:
+			return false;
+	}
+}
+
 unsigned int readIStream(void* buffer, unsigned int size, unsigned int count, fi_handle handle)
 {
 	auto stream = reinterpret_cast<std::istream*>(handle);
@@ -1336,11 +1351,13 @@ Image Image::resize(unsigned int width, unsigned int height, ResizeFilter filter
 	// Resize in linear space.
 	if (m_impl->colorSpace != ColorSpace::Linear)
 	{
-		image = *this;
+		// Dark linear colors need more precision than 8 bits.
+		Format linearFormat = hasAtMost8BitChannels(m_impl->format) ? Format::RGBAF : m_impl->format;
+		image = convert(linearFormat, false);
 		image.changeColorSpace(ColorSpace::Linear);
 		image = image.resize(width, height, filter);
 		image.changeColorSpace(m_impl->colorSpace);
-		return image;
+		return image.convert(m_impl->format, false);
 	}
 
 	FREE_IMAGE_FILTER fiFilter = FILTER_BOX;
