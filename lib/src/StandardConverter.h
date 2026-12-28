@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2023 Aaron Barany
+ * Copyright 2017-2026 Aaron Barany
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,7 +22,6 @@
 #include "HalfFloat.h"
 #include "Shared.h"
 #include <cuttlefish/Color.h>
-#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <limits>
@@ -82,21 +81,23 @@ public:
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
 		const T maxVal = std::numeric_limits<T>::max();
-		T* curData = reinterpret_cast<T*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
+		unsigned int width = image().width(), height = image().height();
+		unsigned int start = x*batchSize;
+		unsigned int row = start/width;
+		unsigned int col = start % width;
+		T* curData = reinterpret_cast<T*>(data().data()) + start*C;
 		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		for (unsigned int i = 0; i < batchSize; ++i, ++col)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			if (col >= width)
 			{
-				if (curRow >= image().height())
+				++row;
+				if (row >= height)
 					break;
-				row = curRow;
+				col = 0;
 				scanline = reinterpret_cast<const float*>(image().scanline(row));
 			}
 
-			unsigned int col = (x*batchSize + i) % image().width();
 			for (unsigned int c = 0; c < C; ++c)
 			{
 				curData[i*C + c] = static_cast<T>(
@@ -123,21 +124,23 @@ public:
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
 		const T maxVal = std::numeric_limits<T>::max();
-		T* curData = reinterpret_cast<T*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
+		unsigned int width = image().width(), height = image().height();
+		unsigned int start = x*batchSize;
+		unsigned int row = start/width;
+		unsigned int col = start % width;
+		T* curData = reinterpret_cast<T*>(data().data()) + start*C;
 		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		for (unsigned int i = 0; i < batchSize; ++i, ++col)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			if (col >= width)
 			{
-				if (curRow >= image().height())
+				++row;
+				if (row >= height)
 					break;
-				row = curRow;
+				col = 0;
 				scanline = reinterpret_cast<const float*>(image().scanline(row));
 			}
 
-			unsigned int col = (x*batchSize + i) % image().width();
 			for (unsigned int c = 0; c < C; ++c)
 			{
 				curData[i*C + c] = static_cast<T>(
@@ -166,21 +169,23 @@ public:
 		const float minVal = static_cast<float>(std::numeric_limits<T>::min());
 		const float maxVal = static_cast<float>(std::numeric_limits<T>::max());
 
-		T* curData = reinterpret_cast<T*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
+		unsigned int width = image().width(), height = image().height();
+		unsigned int start = x*batchSize;
+		unsigned int row = start/width;
+		unsigned int col = start % width;
+		T* curData = reinterpret_cast<T*>(data().data()) + start*C;
 		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		for (unsigned int i = 0; i < batchSize; ++i, ++col)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			if (col >= width)
 			{
-				if (curRow >= image().height())
+				++row;
+				if (row >= height)
 					break;
-				row = curRow;
+				col = 0;
 				scanline = reinterpret_cast<const float*>(image().scanline(row));
 			}
 
-			unsigned int col = (x*batchSize + i) % image().width();
 			for (unsigned int c = 0; c < C; ++c)
 			{
 				curData[i*C + c] = static_cast<T>(
@@ -206,21 +211,23 @@ public:
 
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
-		float* curData = reinterpret_cast<float*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
+		unsigned int width = image().width(), height = image().height();
+		unsigned int start = x*batchSize;
+		unsigned int row = start/width;
+		unsigned int col = start % width;
+		float* curData = reinterpret_cast<float*>(data().data()) + start*C;
 		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
-		for (unsigned int i = 0; i < batchSize; ++i)
+		for (unsigned int i = 0; i < batchSize; ++i, ++col)
 		{
-			unsigned int curRow = (x*batchSize + i)/image().width();
-			if (curRow != row)
+			if (col >= width)
 			{
-				if (curRow >= image().height())
+				++row;
+				if (row >= height)
 					break;
-				row = curRow;
+				col = 0;
 				scanline = reinterpret_cast<const float*>(image().scanline(row));
 			}
 
-			unsigned int col = (x*batchSize + i) % image().width();
 			for (unsigned int c = 0; c < C; ++c)
 				curData[i*C + c] = scanline[col*4 + c];
 		}
@@ -243,26 +250,29 @@ public:
 
 	void process(unsigned int x, unsigned int, ThreadData*) override
 	{
-		std::uint16_t* curData = reinterpret_cast<std::uint16_t*>(data().data()) + x*batchSize*C;
-		unsigned int row = x*batchSize/image().width();
+		unsigned int width = image().width();
+		unsigned int start = x*batchSize;
+		unsigned int row = start/width;
+		std::uint16_t* curData = reinterpret_cast<std::uint16_t*>(data().data()) + start*C;
 		const float* scanline = reinterpret_cast<const float*>(image().scanline(row));
 
 		if (hasHardwareHalfFloat)
 			processHardware(x, curData, row, scanline);
 		else
 		{
-			for (unsigned int i = 0; i < batchSize; ++i)
+			unsigned int height = image().height();
+			unsigned int col = start % width;
+			for (unsigned int i = 0; i < batchSize; ++i, ++col)
 			{
-				unsigned int curRow = (x*batchSize + i)/image().width();
-				if (curRow != row)
+				if (col >= width)
 				{
-					if (curRow >= image().height())
+					++row;
+					if (row >= height)
 						break;
-					row = curRow;
+					col = 0;
 					scanline = reinterpret_cast<const float*>(image().scanline(row));
 				}
 
-				unsigned int col = (x*batchSize + i) % image().width();
 				for (unsigned int c = 0; c < C; ++c)
 					curData[i*C + c] = glm::packHalf(glm::vec1(scanline[col*4 + c])).x;
 			}
@@ -280,18 +290,20 @@ template <unsigned int C>
 void HalfConverter<C>::processHardware(unsigned int x, std::uint16_t* curData, unsigned int row,
 	const float* scanline)
 {
-	for (unsigned int i = 0; i < batchSize; ++i)
+	unsigned int width = image().width(), height = image().height();
+	unsigned int start = x*batchSize;
+	unsigned int col = start % width;
+	for (unsigned int i = 0; i < batchSize; ++i, ++col)
 	{
-		unsigned int curRow = (x*batchSize + i)/image().width();
-		if (curRow != row)
+		if (col >= width)
 		{
-			if (curRow >= image().height())
+			++row;
+			if (row >= height)
 				break;
-			row = curRow;
+			col = 0;
 			scanline = reinterpret_cast<const float*>(image().scanline(row));
 		}
 
-		unsigned int col = (x*batchSize + i) % image().width();
 		switch (C)
 		{
 			case 1:

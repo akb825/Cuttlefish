@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2025 Aaron Barany
+ * Copyright 2017-2026 Aaron Barany
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -241,14 +241,15 @@ S3tcConverter::S3tcConverter(const Texture& texture, const Image& image, unsigne
 
 void S3tcConverter::process(unsigned int x, unsigned int y, ThreadData*)
 {
-	void* block = data().data() + (y*m_jobsX + x)*m_blockSize;
 	ColorRGBAf blockColors[blockDim][blockDim];
+	unsigned int width = image().width(), height = image().height();
+	void* block = data().data() + (y*m_jobsX + x)*m_blockSize;
 	for (unsigned int j = 0; j < blockDim; ++j)
 	{
 		auto scanline = reinterpret_cast<const ColorRGBAf*>(image().scanline(
-			std::min(y*blockDim + j, image().height() - 1)));
+			std::min(y*blockDim + j, height - 1)));
 		for (unsigned int i = 0; i < blockDim; ++i)
-			blockColors[j][i] = scanline[std::min(x*blockDim + i, image().width() - 1)];
+			blockColors[j][i] = scanline[std::min(x*blockDim + i, width - 1)];
 	}
 
 	compressBlock(block, reinterpret_cast<ColorRGBAf*>(blockColors));

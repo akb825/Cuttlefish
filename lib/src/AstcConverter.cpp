@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2021 Aaron Barany
+ * Copyright 2017-2026 Aaron Barany
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -209,14 +209,15 @@ void AstcConverter::process(unsigned int x, unsigned int y, ThreadData* threadDa
 {
 	ColorRGBAf imageData[maxBlockDim*maxBlockDim];
 	void* imageRows[maxBlockDim];
+	unsigned int width = image().width(), height = image().height();
 	for (unsigned int j = 0, index = 0; j < m_blockY; ++j)
 	{
 		imageRows[j] = imageData + index;
 		auto scanline = reinterpret_cast<const ColorRGBAf*>(image().scanline(
-			std::min(y*m_blockY + j, image().height() - 1)));
+			std::min(y*m_blockY + j, height - 1)));
 		for (unsigned int i = 0; i < m_blockX; ++i, ++index)
 		{
-			unsigned int scanlineIdx = std::min(x*m_blockX + i, image().width() - 1);
+			unsigned int scanlineIdx = std::min(x*m_blockX + i, width - 1);
 			imageData[index] = scanline[scanlineIdx];
 		}
 	}
