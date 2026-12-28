@@ -541,6 +541,23 @@ TEST(ImageConvertTest, GrayscaleConversions)
 	EXPECT_EQ(0, convertedColor.r);
 }
 
+TEST(ImageTest, SetPixelSRGBGrayscale)
+{
+	ColorRGBAd color = {0.75, 0.25, 0.5, 1.0};
+	double grayscale = linearToSRGB(toGrayscale(
+		sRGBToLinear(color.r), sRGBToLinear(color.g), sRGBToLinear(color.b)));
+
+	for (Image::Format format : {Image::Format::Gray8, Image::Format::Gray16, Image::Format::Float})
+	{
+		Image image(format, 1, 1, ColorSpace::sRGB);
+		ASSERT_TRUE(image.setPixel(0, 0, color));
+
+		ColorRGBAd storedColor;
+		ASSERT_TRUE(image.getPixel(storedColor, 0, 0));
+		EXPECT_NEAR(grayscale, storedColor.r, 1.0/0xFF);
+	}
+}
+
 TEST(ImageConvertTest, sRGBGrayscaleConversions)
 {
 	const double epsilon = 2.2e-2;
