@@ -25,8 +25,8 @@
 #include <cstdio>
 #include <istream>
 #include <limits>
+#include <memory>
 #include <ostream>
-#include <sstream>
 
 namespace cuttlefish
 {
@@ -248,47 +248,15 @@ long tellIStream(fi_handle handle)
 
 FreeImageIO istreamIO{&readIStream, &writeIStream, &seekIStream, tellIStream};
 
-unsigned int readOStream(void*, unsigned int, unsigned int, fi_handle)
+struct MemoryDeleter
 {
-	return 0;
-}
-
-unsigned int writeOStream(void* buffer, unsigned int size, unsigned int count, fi_handle handle)
-{
-	auto stream = reinterpret_cast<std::ostream*>(handle);
-	stream->write(reinterpret_cast<char*>(buffer), size*count);
-	return count*size;
-}
-
-int seekOStream(fi_handle handle, long offset, int origin)
-{
-	auto stream = reinterpret_cast<std::ostream*>(handle);
-	std::ios_base::seekdir dir;
-	switch (origin)
+	void operator()(FIMEMORY* memory) const
 	{
-		case SEEK_SET:
-			dir = std::ios_base::beg;
-			break;
-		case SEEK_CUR:
-			dir = std::ios_base::cur;
-			break;
-		case SEEK_END:
-			dir = std::ios_base::end;
-			break;
-		default:
-			return -1;
+		FreeImage_CloseMemory(memory);
 	}
-	stream->seekp(offset, dir);
-	return stream->good() ? 0 : -1;
-}
+};
 
-long tellOStream(fi_handle handle)
-{
-	auto stream = reinterpret_cast<std::ostream*>(handle);
-	return static_cast<long>(stream->tellp());
-}
-
-FreeImageIO ostreamIO{&readOStream, &writeOStream, &seekOStream, tellOStream};
+using MemoryPtr = std::unique_ptr<FIMEMORY, MemoryDeleter>;
 
 double toDoubleNorm(std::uint8_t value)
 {
@@ -935,6 +903,17 @@ bool Image::save(const char* fileName)
 
 bool Image::save(std::ostream& stream, const char* fileName)
 {
+	std::vector<std::uint8_t> data;
+	if (!save(data, fileName))
+		return false;
+
+	stream.write(reinterpret_cast<const char*>(data.data()), data.size());
+	stream.flush();
+	return stream.good();
+}
+
+bool Image::save(std::vector<std::uint8_t>& outData, const char* fileName)
+{
 	if (!m_impl)
 		return false;
 
@@ -942,18 +921,16 @@ bool Image::save(std::ostream& stream, const char* fileName)
 	if (format == FIF_UNKNOWN)
 		return false;
 
-	return FreeImage_SaveToHandle(format, m_impl->image, &ostreamIO, &stream) != false;
-}
-
-bool Image::save(std::vector<std::uint8_t>& outData, const char* fileName)
-{
-	// Implementations of stringstream typically don't differentiate between text and binary, but
-	// the standard doesn't guarantee this.
-	std::stringstream stream(std::ios_base::in | std::ios_base::out | std::ios_base::binary);
-	if (!save(stream, fileName))
+	MemoryPtr memory(FreeImage_OpenMemory());
+	BYTE* data = nullptr;
+	DWORD size = 0;
+	if (!FreeImage_SaveToMemory(format, m_impl->image, memory.get()) ||
+		!FreeImage_AcquireMemory(memory.get(), &data, &size))
+	{
 		return false;
+	}
 
-	readStreamData(outData, stream);
+	outData.assign(data, data + size);
 	return true;
 }
 
