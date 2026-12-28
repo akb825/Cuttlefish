@@ -727,6 +727,15 @@ struct Image::Impl
 			if (!image)
 				return nullptr;
 		}
+		else if (FreeImage_GetBPP(image) < 8 || FreeImage_GetColorType(image) == FIC_MINISWHITE)
+		{
+			// Gray8 requires 8 bits with 0 as black.
+			FIBITMAP* newImage = FreeImage_ConvertToGreyscale(image);
+			FreeImage_Unload(image);
+			image = newImage;
+			if (!image)
+				return nullptr;
+		}
 
 		if (format == Format::Invalid)
 			format = getFormat(image);
