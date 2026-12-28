@@ -208,9 +208,13 @@ bool isRGB16BPPFormat(Image::Format format)
 
 unsigned int readIStream(void* buffer, unsigned int size, unsigned int count, fi_handle handle)
 {
+	if (size == 0)
+		return 0;
+
+	// Return the number of items like fread(), not bytes.
 	auto stream = reinterpret_cast<std::istream*>(handle);
-	stream->read(reinterpret_cast<char*>(buffer), size*count);
-	return static_cast<unsigned int>(stream->gcount());
+	stream->read(reinterpret_cast<char*>(buffer), static_cast<std::streamsize>(size)*count);
+	return static_cast<unsigned int>(stream->gcount()/size);
 }
 
 unsigned int writeIStream(void*, unsigned int, unsigned int, fi_handle)
