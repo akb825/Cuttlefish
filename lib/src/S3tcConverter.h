@@ -150,6 +150,12 @@ public:
 	~Bc7Converter();
 	void compressBlock(void* block, ColorRGBAf* blockColors) override;
 
+#if CUTTLEFISH_ISPC
+	// A job covers several blocks of a row, so the ISPC encoder can fill its SIMD lanes.
+	unsigned int jobsX() const override;
+	void process(unsigned int x, unsigned int y, ThreadData* threadData) override;
+#endif
+
 private:
 #if CUTTLEFISH_ISPC
 	ispc::bc7e_compress_block_params* m_params;
