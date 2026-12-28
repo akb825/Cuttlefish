@@ -1643,6 +1643,12 @@ Texture::SaveResult Texture::save(const char* fileName, FileType fileType)
 	if (fileType == FileType::Auto)
 		fileType = Texture::fileType(fileName);
 
+	// Opening the file clears it, so first make sure the texture can be saved.
+	if (fileType == FileType::Auto)
+		return SaveResult::UnknownFormat;
+	if (!isFormatValid(format(), type(), fileType))
+		return SaveResult::Unsupported;
+
 	std::ofstream stream(fileName, std::ofstream::binary);
 	if (!stream.is_open())
 		return SaveResult::WriteError;
