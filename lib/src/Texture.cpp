@@ -1641,7 +1641,11 @@ Texture::SaveResult Texture::save(const char* fileName, FileType fileType)
 		return SaveResult::Invalid;
 
 	if (fileType == FileType::Auto)
+	{
 		fileType = Texture::fileType(fileName);
+		if (fileType == FileType::Auto)
+			return SaveResult::UnknownFormat;
+	}
 
 	std::ofstream stream(fileName, std::ofstream::binary);
 	if (!stream.is_open())
