@@ -483,12 +483,12 @@ TEST(ImageConvertTest, GrayscaleConversions)
 		Image::Format::RGBAF
 	};
 
-	std::vector<Image::Format> dstFormats =
+	std::vector<std::pair<Image::Format, double>> dstFormatEpsilons =
 	{
-		Image::Format::Gray8,
-		Image::Format::Gray16,
-		Image::Format::Float,
-		Image::Format::Double
+		{Image::Format::Gray8, 1.0/255.0},
+		{Image::Format::Gray16, 1/65535.0},
+		{Image::Format::Float, 1e-6},
+		{Image::Format::Double, 1e-15}
 	};
 
 	for (Image::Format srcFormat : srcFormats)
@@ -497,23 +497,24 @@ TEST(ImageConvertTest, GrayscaleConversions)
 		EXPECT_TRUE(image.initialize(srcFormat, 1, 1));
 		EXPECT_TRUE(image.setPixel(0, 0, color));
 
-		for (Image::Format dstFormat : dstFormats)
+		for (const std::pair<Image::Format, double>& dstFormatEpsilon : dstFormatEpsilons)
 		{
-			Image otherImage = image.convert(dstFormat);
+			Image otherImage = image.convert(dstFormatEpsilon.first);
 			EXPECT_TRUE(otherImage.isValid());
 			ColorRGBAd convertedColor;
 			EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
 			EXPECT_NEAR(grayscale, convertedColor.r, epsilon);
 
-			otherImage = image.convert(dstFormat, false);
+			otherImage = image.convert(dstFormatEpsilon.first, false);
 			EXPECT_TRUE(otherImage.isValid());
 			EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
 			EXPECT_NEAR(color.r, convertedColor.r, epsilon);
 
-			// Calling setPixel() should have the same behavior as convert().
+			// Calling setPixel() should have the same behavior as convert(). Use a more accurate
+			// epsilon to verify this.
 			otherImage.setPixel(0, 0, color);
 			EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
-			EXPECT_NEAR(grayscale, convertedColor.r, epsilon);
+			EXPECT_NEAR(grayscale, convertedColor.r, dstFormatEpsilon.second);
 		}
 	}
 
@@ -522,9 +523,9 @@ TEST(ImageConvertTest, GrayscaleConversions)
 	EXPECT_TRUE(image.initialize(Image::Format::Complex, 1, 1));
 	EXPECT_TRUE(image.setPixel(0, 0, color));
 
-	for (Image::Format dstFormat : dstFormats)
+	for (const std::pair<Image::Format, double>& dstFormatEpsilon : dstFormatEpsilons)
 	{
-		Image otherImage = image.convert(dstFormat);
+		Image otherImage = image.convert(dstFormatEpsilon.first);
 		EXPECT_TRUE(otherImage.isValid());
 		ColorRGBAd convertedColor;
 		EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
@@ -543,7 +544,7 @@ TEST(ImageConvertTest, GrayscaleConversions)
 
 TEST(ImageConvertTest, sRGBGrayscaleConversions)
 {
-	const double epsilon = 2.2e-2;
+	const double epsilon = 1.5e-2;
 
 	ColorRGBAd color;
 	color.r = 0.25;
@@ -565,12 +566,12 @@ TEST(ImageConvertTest, sRGBGrayscaleConversions)
 		Image::Format::RGBAF
 	};
 
-	std::vector<Image::Format> dstFormats =
+	std::vector<std::pair<Image::Format, double>> dstFormatEpsilons =
 	{
-		Image::Format::Gray8,
-		Image::Format::Gray16,
-		Image::Format::Float,
-		Image::Format::Double
+		{Image::Format::Gray8, 1.0/255.0},
+		{Image::Format::Gray16, 1/65535.0},
+		{Image::Format::Float, 1e-6},
+		{Image::Format::Double, 1e-15}
 	};
 
 	for (Image::Format srcFormat : srcFormats)
@@ -579,23 +580,24 @@ TEST(ImageConvertTest, sRGBGrayscaleConversions)
 		EXPECT_TRUE(image.initialize(srcFormat, 1, 1, ColorSpace::sRGB));
 		EXPECT_TRUE(image.setPixel(0, 0, color));
 
-		for (Image::Format dstFormat : dstFormats)
+		for (const std::pair<Image::Format, double>& dstFormatEpsilon : dstFormatEpsilons)
 		{
-			Image otherImage = image.convert(dstFormat);
+			Image otherImage = image.convert(dstFormatEpsilon.first);
 			EXPECT_TRUE(otherImage.isValid());
 			ColorRGBAd convertedColor;
 			EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
 			EXPECT_NEAR(grayscale, convertedColor.r, epsilon);
 
-			otherImage = image.convert(dstFormat, false);
+			otherImage = image.convert(dstFormatEpsilon.first, false);
 			EXPECT_TRUE(otherImage.isValid());
 			EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
 			EXPECT_NEAR(color.r, convertedColor.r, epsilon);
 
-			// Calling setPixel() should have the same behavior as convert().
+			// Calling setPixel() should have the same behavior as convert(). Use a more accurate
+			// epsilon to verify this.
 			otherImage.setPixel(0, 0, color);
 			EXPECT_TRUE(otherImage.getPixel(convertedColor, 0, 0));
-			EXPECT_NEAR(grayscale, convertedColor.r, epsilon);
+			EXPECT_NEAR(grayscale, convertedColor.r, dstFormatEpsilon.second);
 		}
 	}
 }
