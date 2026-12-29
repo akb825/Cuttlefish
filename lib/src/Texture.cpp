@@ -294,6 +294,7 @@ Texture::CustomMipImage& Texture::CustomMipImage::operator=(const CustomMipImage
 		image = other.image;
 		imageStorage = Image();
 	}
+	replacement = other.replacement;
 	return *this;
 }
 
@@ -312,6 +313,7 @@ Texture::CustomMipImage& Texture::CustomMipImage::operator=(CustomMipImage&& oth
 		image = other.image;
 		imageStorage = Image();
 	}
+	replacement = other.replacement;
 	return *this;
 }
 

@@ -514,26 +514,33 @@ TEST(TextureTest, CustomMipImageStorage)
 	Texture::CustomMipImage mipImage(Image(testImage), Texture::MipReplacement::Once);
 	EXPECT_TRUE(mipImage.imageStorage.isValid());
 	EXPECT_EQ(&mipImage.imageStorage, mipImage.image);
+	EXPECT_EQ(Texture::MipReplacement::Once, mipImage.replacement);
 
 	Texture::CustomMipImage mipImageCopy(mipImage);
 	EXPECT_TRUE(mipImageCopy.imageStorage.isValid());
 	EXPECT_EQ(&mipImageCopy.imageStorage, mipImageCopy.image);
+	EXPECT_EQ(Texture::MipReplacement::Once, mipImage.replacement);
 
 	Texture::CustomMipImage mipImageMoved(std::move(mipImageCopy));
 	EXPECT_FALSE(mipImageCopy.imageStorage.isValid());
 	EXPECT_TRUE(mipImageMoved.imageStorage.isValid());
 	EXPECT_EQ(&mipImageMoved.imageStorage, mipImageMoved.image);
+	EXPECT_EQ(Texture::MipReplacement::Once, mipImage.replacement);
 
+	mipImageCopy.replacement = Texture::MipReplacement::Continue;
 	mipImageCopy = mipImage;
 	EXPECT_TRUE(mipImageCopy.imageStorage.isValid());
 	EXPECT_EQ(&mipImageCopy.imageStorage, mipImageCopy.image);
+	EXPECT_EQ(Texture::MipReplacement::Once, mipImageCopy.replacement);
 
 	mipImageMoved.image = nullptr;
 	mipImageMoved.imageStorage = Image();
+	mipImageMoved.replacement = Texture::MipReplacement::Continue;
 	mipImageMoved = std::move(mipImageCopy);
 	EXPECT_FALSE(mipImageCopy.imageStorage.isValid());
 	EXPECT_TRUE(mipImageMoved.imageStorage.isValid());
 	EXPECT_EQ(&mipImageMoved.imageStorage, mipImageMoved.image);
+	EXPECT_EQ(Texture::MipReplacement::Once, mipImageMoved.replacement);
 }
 
 TEST(TextureTest, GenerateMipmaps)
