@@ -629,60 +629,67 @@ Bc7Converter::~Bc7Converter()
 	delete m_params;
 }
 
-#if CUTTLEFISH_ISPC
-// Divisible by the SIMD width of every ISPC target, so full jobs leave no lanes unused.
-static const unsigned int bc7JobBlocks = 16;
-
-unsigned int Bc7Converter::jobsX() const
-{
-	return (S3tcConverter::jobsX() + bc7JobBlocks - 1)/bc7JobBlocks;
-}
-
-void Bc7Converter::process(unsigned int x, unsigned int y, ThreadData*)
-{
-	unsigned int width = image().width(), height = image().height();
-	unsigned int blocksX = S3tcConverter::jobsX();
-	unsigned int firstBlock = x*bc7JobBlocks;
-	unsigned int blockCount = std::min(blocksX - firstBlock, bc7JobBlocks);
-
-	ColorRGBAf blockColors[bc7JobBlocks][blockPixels];
-	for (unsigned int j = 0; j < blockDim; ++j)
-	{
-		auto scanline = reinterpret_cast<const ColorRGBAf*>(image().scanline(
-			std::min(y*blockDim + j, height - 1)));
-		for (unsigned int i = 0; i < blockCount*blockDim; ++i)
-		{
-			blockColors[i/blockDim][j*blockDim + i % blockDim] =
-				scanline[std::min(firstBlock*blockDim + i, width - 1)];
-		}
-	}
-
-	std::uint8_t colorBlocks[bc7JobBlocks][blockPixels][4];
-	for (unsigned int i = 0; i < blockCount; ++i)
-		toColorBlock(colorBlocks[i], blockColors[i]);
-
-	// Each block is two 64-bit values.
-	auto blocks = reinterpret_cast<std::uint64_t*>(data().data()) + (y*blocksX + firstBlock)*2;
-	ispc::bc7e_compress_blocks(blockCount, blocks, reinterpret_cast<std::uint32_t*>(colorBlocks),
-		m_params);
-}
-#endif
-
 void Bc7Converter::compressBlock(void* block, ColorRGBAf* blockColors)
 {
+#if CUTTLEFISH_ISPC
+	// process() compresses multiple blocks at once instead.
+	CUTTLEFISH_UNUSED(block);
+	CUTTLEFISH_UNUSED(blockColors);
+	assert(false);
+#else
 	std::uint8_t colorBlock[blockPixels][4];
 	toColorBlock(colorBlock, blockColors);
 
-#if CUTTLEFISH_ISPC
-	ispc::bc7e_compress_blocks(1, reinterpret_cast<std::uint64_t*>(block),
-		reinterpret_cast<std::uint32_t*>(colorBlock), m_params);
-#else
 	// NOTE: would be slightly more optimal to create this ahead of time, but can't forward
 	// declare the type due to how it's declared in bc7enc. The overhead of this is expected
 	// to be very small.
 	bc7enc_compress_block(block, colorBlock, m_params);
 #endif
 }
+
+#if CUTTLEFISH_ISPC
+// Divisible by the SIMD width of every ISPC target, so full jobs leave no lanes unused.
+static const unsigned int bc7BatchSize = 16;
+
+unsigned int Bc7Converter::jobsX() const
+{
+	// Only give jobs in 1 dimension so only the last job may have fewer blocks.
+	return (S3tcConverter::jobsX()*S3tcConverter::jobsY() + bc7BatchSize - 1)/bc7BatchSize;
+}
+
+unsigned int Bc7Converter::jobsY() const
+{
+	return 1;
+}
+
+void Bc7Converter::process(unsigned int x, unsigned int, ThreadData*)
+{
+	unsigned int blocksX = S3tcConverter::jobsX();
+	unsigned int firstBlock = x*bc7BatchSize;
+	unsigned int blockCount = std::min(blocksX*S3tcConverter::jobsY() - firstBlock, bc7BatchSize);
+
+	std::uint8_t colorBlocks[bc7BatchSize][blockPixels][4];
+	for (unsigned int i = 0; i < blockCount; ++i)
+	{
+		unsigned int blockX = (firstBlock + i) % blocksX;
+		unsigned int blockY = (firstBlock + i)/blocksX;
+		ColorRGBAf blockColors[blockDim][blockDim];
+		for (unsigned int j = 0; j < blockDim; ++j)
+		{
+			auto scanline = reinterpret_cast<const ColorRGBAf*>(image().scanline(
+				std::min(blockY*blockDim + j, image().height() - 1)));
+			for (unsigned int k = 0; k < blockDim; ++k)
+				blockColors[j][k] = scanline[std::min(blockX*blockDim + k, image().width() - 1)];
+		}
+		toColorBlock(colorBlocks[i], reinterpret_cast<ColorRGBAf*>(blockColors));
+	}
+
+	// Each block is two 64-bit values.
+	auto blocks = reinterpret_cast<std::uint64_t*>(data().data()) + firstBlock*2;
+	ispc::bc7e_compress_blocks(blockCount, blocks, reinterpret_cast<std::uint32_t*>(colorBlocks),
+		m_params);
+}
+#endif
 
 } // namespace cuttlefish
 

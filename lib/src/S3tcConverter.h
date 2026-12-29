@@ -151,8 +151,9 @@ public:
 	void compressBlock(void* block, ColorRGBAf* blockColors) override;
 
 #if CUTTLEFISH_ISPC
-	// A job covers several blocks of a row, so the ISPC encoder can fill its SIMD lanes.
+	// A job covers multiple blocks, so the ISPC encoder can fill its SIMD lanes.
 	unsigned int jobsX() const override;
+	unsigned int jobsY() const override;
 	void process(unsigned int x, unsigned int y, ThreadData* threadData) override;
 #endif
 
