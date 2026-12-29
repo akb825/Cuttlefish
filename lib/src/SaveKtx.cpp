@@ -274,54 +274,63 @@ static bool getFormatInfo(FormatInfo& info, Texture::Format format, Texture::Typ
 			return false;
 		case Texture::Format::R8:
 			info.typeSize = 1;
-			info.format = GL_RED;
 			info.baseInternalFormat = GL_LUMINANCE;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
 					info.type = GL_UNSIGNED_BYTE;
 					info.internalFormat = GL_R8;
+					info.format = GL_RED;
 					return true;
 				case Texture::Type::SNorm:
 					info.type = GL_BYTE;
 					info.internalFormat = GL_R8_SNORM;
+					info.format = GL_RED;
 					return true;
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_BYTE;
 					info.internalFormat = GL_R8UI;
+					info.format = GL_RED_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_BYTE;
 					info.internalFormat = GL_R8I;
+					info.format = GL_RED_INTEGER;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R8G8:
-			info.type = GL_UNSIGNED_BYTE;
 			info.typeSize = 1;
-			info.format = GL_RG;
 			info.baseInternalFormat = GL_LUMINANCE_ALPHA;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
+					info.type = GL_UNSIGNED_BYTE;
 					info.internalFormat = GL_RG8;
+					info.format = GL_RG;
 					return true;
 				case Texture::Type::SNorm:
+					info.type = GL_BYTE;
 					info.internalFormat = GL_RG8_SNORM;
+					info.format = GL_RG;
 					return true;
 				case Texture::Type::UInt:
+					info.type = GL_UNSIGNED_BYTE;
 					info.internalFormat = GL_RG8UI;
+					info.format = GL_RG_INTEGER;
 					return true;
 				case Texture::Type::Int:
+					info.type = GL_BYTE;
 					info.internalFormat = GL_RG8I;
+					info.format = GL_RG_INTEGER;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R8G8B8:
 			info.typeSize = 1;
-			info.format = info.baseInternalFormat = GL_RGB;
+			info.baseInternalFormat = GL_RGB;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
@@ -330,18 +339,22 @@ static bool getFormatInfo(FormatInfo& info, Texture::Format format, Texture::Typ
 						info.internalFormat = GL_SRGB8;
 					else
 						info.internalFormat = GL_RGB8;
+					info.format = GL_RGB;
 					return true;
 				case Texture::Type::SNorm:
 					info.type = GL_BYTE;
 					info.internalFormat = GL_RGB8_SNORM;
+					info.format = GL_RGB;
 					return true;
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_BYTE;
 					info.internalFormat = GL_RGB8UI;
+					info.format = GL_RGB_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_BYTE;
 					info.internalFormat = GL_RGB8I;
+					info.format = GL_RGB_INTEGER;
 					return true;
 				default:
 					return false;
@@ -380,7 +393,6 @@ static bool getFormatInfo(FormatInfo& info, Texture::Format format, Texture::Typ
 		case Texture::Format::B8G8R8A8:
 			info.type = GL_UNSIGNED_INT_8_8_8_8;
 			info.typeSize = 4;
-			info.baseInternalFormat = GL_BGRA;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
@@ -400,6 +412,7 @@ static bool getFormatInfo(FormatInfo& info, Texture::Format format, Texture::Typ
 					return true;
 				case Texture::Type::Int:
 					info.internalFormat = GL_RGBA8I;
+					info.format = GL_BGRA_INTEGER;
 					return true;
 				default:
 					return false;
@@ -407,7 +420,6 @@ static bool getFormatInfo(FormatInfo& info, Texture::Format format, Texture::Typ
 		case Texture::Format::A8B8G8R8:
 			info.type = GL_UNSIGNED_INT_8_8_8_8_REV;
 			info.typeSize = 4;
-			info.baseInternalFormat = GL_RGBA;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
@@ -468,196 +480,224 @@ static bool getFormatInfo(FormatInfo& info, Texture::Format format, Texture::Typ
 			}
 		case Texture::Format::R16:
 			info.typeSize = 2;
-			info.format = GL_RED;
 			info.baseInternalFormat = GL_LUMINANCE;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_R16;
+					info.format = GL_RED;
 					return true;
 				case Texture::Type::SNorm:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_R16_SNORM;
+					info.format = GL_RED;
 					return true;
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_R16UI;
+					info.format = GL_RED_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_R16I;
+					info.format = GL_RED_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_HALF_FLOAT;
 					info.internalFormat = GL_R16F;
+					info.format = GL_RED;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R16G16:
 			info.typeSize = 2;
-			info.format = GL_RG;
 			info.baseInternalFormat = GL_LUMINANCE_ALPHA;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_RG16;
+					info.format = GL_RG;
 					return true;
 				case Texture::Type::SNorm:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_RG16_SNORM;
+					info.format = GL_RG;
 					return true;
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_RG16UI;
+					info.format = GL_RG_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_RG16I;
+					info.format = GL_RG_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_HALF_FLOAT;
 					info.internalFormat = GL_RG16F;
+					info.format = GL_RG;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R16G16B16:
 			info.typeSize = 2;
-			info.format = info.baseInternalFormat = GL_RGB;
+			info.baseInternalFormat = GL_RGB;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_RGB16;
+					info.format = GL_RGB;
 					return true;
 				case Texture::Type::SNorm:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_RGB16_SNORM;
+					info.format = GL_RGB;
 					return true;
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_RGB16UI;
+					info.format = GL_RGB_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_RGB16I;
+					info.format = GL_RGB_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_HALF_FLOAT;
 					info.internalFormat = GL_RGB16F;
+					info.format = GL_RGB;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R16G16B16A16:
 			info.typeSize = 2;
-			info.format = info.baseInternalFormat = GL_RGBA;
+			info.baseInternalFormat = GL_RGBA;
 			switch (type)
 			{
 				case Texture::Type::UNorm:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_RGBA16;
+					info.format = GL_RGBA;
 					return true;
 				case Texture::Type::SNorm:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_RGBA16_SNORM;
+					info.format = GL_RGBA;
 					return true;
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_SHORT;
 					info.internalFormat = GL_RGBA16UI;
+					info.format = GL_RGBA_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_SHORT;
 					info.internalFormat = GL_RGBA16I;
+					info.format = GL_RGBA_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_HALF_FLOAT;
 					info.internalFormat = GL_RGBA16F;
+					info.format = GL_RGBA;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R32:
 			info.typeSize = 4;
-			info.format = GL_RED;
 			info.baseInternalFormat = GL_LUMINANCE;
 			switch (type)
 			{
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_INT;
 					info.internalFormat = GL_R32UI;
+					info.format = GL_RED_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_INT;
 					info.internalFormat = GL_R32I;
+					info.format = GL_RED_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_FLOAT;
 					info.internalFormat = GL_R32F;
+					info.format = GL_RED;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R32G32:
 			info.typeSize = 4;
-			info.format = GL_RG;
 			info.baseInternalFormat = GL_LUMINANCE_ALPHA;
 			switch (type)
 			{
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_INT;
 					info.internalFormat = GL_RG32UI;
+					info.format = GL_RG_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_INT;
 					info.internalFormat = GL_RG32I;
+					info.format = GL_RG_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_FLOAT;
 					info.internalFormat = GL_RG32F;
+					info.format = GL_RG;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R32G32B32:
 			info.typeSize = 4;
-			info.format = info.baseInternalFormat = GL_RGB;
+			info.baseInternalFormat = GL_RGB;
 			switch (type)
 			{
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_INT;
 					info.internalFormat = GL_RGB32UI;
+					info.format = GL_RGB_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_INT;
 					info.internalFormat = GL_RGB32I;
+					info.format = GL_RGB_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_FLOAT;
 					info.internalFormat = GL_RGB32F;
+					info.format = GL_RGB;
 					return true;
 				default:
 					return false;
 			}
 		case Texture::Format::R32G32B32A32:
 			info.typeSize = 4;
-			info.format = info.baseInternalFormat = GL_RGBA;
+			info.baseInternalFormat = GL_RGBA;
 			switch (type)
 			{
 				case Texture::Type::UInt:
 					info.type = GL_UNSIGNED_INT;
 					info.internalFormat = GL_RGBA32UI;
+					info.format = GL_RGBA_INTEGER;
 					return true;
 				case Texture::Type::Int:
 					info.type = GL_INT;
 					info.internalFormat = GL_RGBA32I;
+					info.format = GL_RGBA_INTEGER;
 					return true;
 				case Texture::Type::Float:
 					info.type = GL_FLOAT;
 					info.internalFormat = GL_RGBA32F;
+					info.format = GL_RGBA;
 					return true;
 				default:
 					return false;
