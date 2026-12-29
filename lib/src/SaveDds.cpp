@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2022 Aaron Barany
+ * Copyright 2017-2026 Aaron Barany
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -575,12 +575,24 @@ Texture::SaveResult saveDds(const Texture& texture, std::ostream& stream)
 	DdsHeader header;
 	std::memset(&header, 0, sizeof(header));
 	header.size = sizeof(DdsHeader);
-	header.flags = DdsFlags_Requred | DdsFlags_MipmapCount | DdsFlags_Pitch;
+	header.flags = DdsFlags_Requred | DdsFlags_MipmapCount;
 	if (texture.dimension() == Texture::Dimension::Dim3D)
 		header.flags |= DdsFlags_Depth;
 	header.height = texture.height();
 	header.width = texture.width();
-	header.pitchOrLinearSize = computePitch(texture);
+	// Uncompressed textures use pitch, compressed uses the size of a top-level image. Enum values
+	// for the format are well-ordered.
+	if (texture.format() <= Texture::Format::E5B9G9R9_UFloat)
+	{
+		header.flags |= DdsFlags_Pitch;
+		header.pitchOrLinearSize = computePitch(texture);
+	}
+	else
+	{
+		header.flags |= DdsFlags_LinearSize;
+		header.pitchOrLinearSize = static_cast<std::uint32_t>(
+			texture.dataSize(Texture::CubeFace::PosX));
+	}
 	header.depth = texture.dimension() == Texture::Dimension::Dim3D ? texture.depth() : 0;
 	header.mipMapCount = texture.mipLevelCount();
 
