@@ -224,8 +224,9 @@ bool hasAtMost8BitChannels(Image::Format format)
 unsigned int readIStream(void* buffer, unsigned int size, unsigned int count, fi_handle handle)
 {
 	auto stream = reinterpret_cast<std::istream*>(handle);
-	stream->read(reinterpret_cast<char*>(buffer), size*count);
-	return static_cast<unsigned int>(stream->gcount());
+	stream->read(reinterpret_cast<char*>(buffer), static_cast<std::size_t>(size)*count);
+	// Return value is number of items.
+	return static_cast<unsigned int>(stream->gcount()/size);
 }
 
 unsigned int writeIStream(void*, unsigned int, unsigned int, fi_handle)
@@ -271,13 +272,17 @@ unsigned int readOStream(void*, unsigned int, unsigned int, fi_handle)
 unsigned int writeOStream(void* buffer, unsigned int size, unsigned int count, fi_handle handle)
 {
 	auto stream = reinterpret_cast<std::ostream*>(handle);
-	stream->write(reinterpret_cast<char*>(buffer), size*count);
-	return count*size;
+	stream->write(reinterpret_cast<char*>(buffer), static_cast<std::size_t>(size)*count);
+	return count;
 }
 
 int seekOStream(fi_handle handle, long offset, int origin)
 {
 	auto stream = reinterpret_cast<std::ostream*>(handle);
+	// Early fail if already in a bad state for end of stream handling if seek fails.
+	if (stream->fail())
+		return -1;
+
 	std::ios_base::seekdir dir;
 	switch (origin)
 	{
@@ -294,6 +299,55 @@ int seekOStream(fi_handle handle, long offset, int origin)
 			return -1;
 	}
 	stream->seekp(offset, dir);
+	if (stream->good())
+		return 0;
+
+	// Trying to seek past the end of the stream may fail, but some writers expect it to extend past
+	// the end of the stream instead, as with fseek().
+	stream->clear();
+	std::streamsize curPos = stream->tellp();
+	if (curPos < 0)
+		return -1;
+
+	std::streamsize destPos;
+	switch (origin)
+	{
+		case SEEK_SET:
+			destPos = offset;
+			stream->seekp(0, std::ios_base::end);
+			break;
+		case SEEK_CUR:
+			destPos = curPos + offset;
+			stream->seekp(0, std::ios_base::end);
+			break;
+		case SEEK_END:
+			if (offset <= 0)
+				return -1;
+			stream->seekp(0, std::ios_base::end);
+			destPos = static_cast<std::streamsize>(stream->tellp()) + offset;
+			break;
+		default:
+			assert(0);
+			return -1;
+	}
+
+	std::streamsize endPos = stream->tellp();
+	// Sanity check that we are trying to go beyond the end.
+	if (endPos < -1 || destPos <= endPos)
+	{
+		stream->seekp(curPos);
+		return -1;
+	}
+
+	std::streamsize extraBytes = destPos - endPos;
+	char buffer[1024] = {};
+	while (extraBytes > 0)
+	{
+		std::streamsize writeSize = std::min(extraBytes,
+			static_cast<std::streamsize>(sizeof(buffer)));
+		stream->write(buffer, writeSize);
+		extraBytes -= writeSize;
+	}
 	return stream->good() ? 0 : -1;
 }
 
@@ -966,7 +1020,8 @@ bool Image::save(std::ostream& stream, const char* fileName)
 	if (format == FIF_UNKNOWN)
 		return false;
 
-	return FreeImage_SaveToHandle(format, m_impl->image, &ostreamIO, &stream) != false;
+	return FreeImage_SaveToHandle(format, m_impl->image, &ostreamIO, &stream) != false &&
+		stream.good();
 }
 
 bool Image::save(std::vector<std::uint8_t>& outData, const char* fileName)

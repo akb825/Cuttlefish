@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2024 Aaron Barany
+ * Copyright 2017-2026 Aaron Barany
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -225,7 +225,8 @@ public:
 	 * cases. For more intricate use cases where finer levels of control are needed, you will need
 	 * to extract the raw image data and use a dedicated image library.
 	 *
-	 * @remark You should ensure that the image's pixel format is supported by the file format.
+	 * @remark You should ensure that the image's pixel format is supported by the file format. If
+	 *     an error occurs during writing, an empty or incomplete file may be present.
 	 * @param stream The stream to save the image to. This must be opened in binary mode!
 	 * @param extension The file extension used to determine the file format.
 	 * @return False if the image couldn't be saved.
