@@ -206,7 +206,7 @@ bool isRGB16BPPFormat(Image::Format format)
 	}
 }
 
-bool hasAtMost8BitChannels(Image::Format format)
+bool isLowPrecision(Image::Format format)
 {
 	switch (format)
 	{
@@ -1411,7 +1411,7 @@ Image Image::resize(unsigned int width, unsigned int height, ResizeFilter filter
 	if (m_impl->colorSpace != ColorSpace::Linear)
 	{
 		// Dark linear colors need more precision than 8 bits.
-		Format linearFormat = hasAtMost8BitChannels(m_impl->format) ? Format::RGBAF : m_impl->format;
+		Format linearFormat = isLowPrecision(m_impl->format) ? Format::RGBAF : m_impl->format;
 		image = convert(linearFormat, false);
 		image.changeColorSpace(ColorSpace::Linear);
 		image = image.resize(width, height, filter);

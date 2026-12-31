@@ -640,10 +640,6 @@ void Bc7Converter::compressBlock(void* block, ColorRGBAf* blockColors)
 #else
 	std::uint8_t colorBlock[blockPixels][4];
 	toColorBlock(colorBlock, blockColors);
-
-	// NOTE: would be slightly more optimal to create this ahead of time, but can't forward
-	// declare the type due to how it's declared in bc7enc. The overhead of this is expected
-	// to be very small.
 	bc7enc_compress_block(block, colorBlock, m_params);
 #endif
 }
@@ -665,6 +661,7 @@ unsigned int Bc7Converter::jobsY() const
 
 void Bc7Converter::process(unsigned int x, unsigned int, ThreadData*)
 {
+	unsigned int width = image().width(), height = image().height();
 	unsigned int blocksX = S3tcConverter::jobsX();
 	unsigned int firstBlock = x*bc7BatchSize;
 	unsigned int blockCount = std::min(blocksX*S3tcConverter::jobsY() - firstBlock, bc7BatchSize);
@@ -674,13 +671,15 @@ void Bc7Converter::process(unsigned int x, unsigned int, ThreadData*)
 	{
 		unsigned int blockX = (firstBlock + i) % blocksX;
 		unsigned int blockY = (firstBlock + i)/blocksX;
+		unsigned int startPixelX = blockX*blockDim;
+		unsigned int startPixelY = blockY*blockDim;
 		ColorRGBAf blockColors[blockDim][blockDim];
 		for (unsigned int j = 0; j < blockDim; ++j)
 		{
 			auto scanline = reinterpret_cast<const ColorRGBAf*>(image().scanline(
-				std::min(blockY*blockDim + j, image().height() - 1)));
+				std::min(startPixelY + j, height - 1)));
 			for (unsigned int k = 0; k < blockDim; ++k)
-				blockColors[j][k] = scanline[std::min(blockX*blockDim + k, image().width() - 1)];
+				blockColors[j][k] = scanline[std::min(startPixelX + k, width - 1)];
 		}
 		toColorBlock(colorBlocks[i], reinterpret_cast<ColorRGBAf*>(blockColors));
 	}

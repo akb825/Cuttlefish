@@ -211,7 +211,8 @@ public:
 	 * cases. For more intricate use cases where finer levels of control are needed, you will need
 	 * to extract the raw image data and use a dedicated image library.
 	 *
-	 * @remark You should ensure that the image's pixel format is supported by the file format.
+	 * @remark You should ensure that the image's pixel format is supported by the file format. If
+	 *     an error occurs during writing, an empty or incomplete file may be present.
 	 * @param fileName The name of the file to save.
 	 * @return False if the image couldn't be saved.
 	 */
@@ -226,7 +227,7 @@ public:
 	 * to extract the raw image data and use a dedicated image library.
 	 *
 	 * @remark You should ensure that the image's pixel format is supported by the file format. If
-	 *     an error occurs during writing, an empty or incomplete file may be present.
+	 *     an error occurs during writing, the stream contents may be empty or incomplete.
 	 * @param stream The stream to save the image to. This must be opened in binary mode!
 	 * @param extension The file extension used to determine the file format.
 	 * @return False if the image couldn't be saved.
